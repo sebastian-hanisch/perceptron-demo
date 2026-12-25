@@ -76,3 +76,8 @@ def test_claim_no_violations_of_novikoff_bound_across_50_seeds():
         out = ev.analyse(settings)
         assert out["result"].converged
         assert out["result"].updates <= out["novikoff_bound"]
+
+
+def test_claim_small_guide_value_is_used_more_at_wide_gap_and_few_points():
+    out = ev.analyse(ev.Settings(C.MODE_TRENNBAR, 10, 3, 1.0, 2000, 7.97))
+    assert out["result"].converged and round(100 * out["result"].updates / out["novikoff_bound"]) == 43

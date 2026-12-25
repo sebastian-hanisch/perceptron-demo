@@ -7,8 +7,7 @@ Erstes Stück (Wurzel) der **Neuronale-Netze-Reihe** der "Konzepte"-Reihe im Por
 Ein Perceptron ist der einfachste lernende Klassifikator: eine Gerade (bzw. Hyperebene), die
 per **Fehler-getriebener Regel** (Rosenblatt 1958) so lange verschoben wird, bis alle Punkte
 richtig liegen. Zwei Fragen stehen im Zentrum: Wie schnell konvergiert das, wenn eine trennende
-Gerade existiert (Novikoff 1962)? Und was passiert, wenn keine existiert (Minsky & Papert 1969,
-XOR-Muster)?
+Gerade existiert (Novikoff 1962)? Und was passiert, wenn keine existiert (XOR-Muster)?
 
 **Einordnung in die Reihe:**
 
@@ -22,9 +21,9 @@ Perceptron (WURZEL)                              [DIESES STÜCK]
 ```
 
 **Ergebnis in Kürze:** Auf konstruktiv trennbaren Daten konvergiert das Perceptron immer, und
-die Novikoff-Schranke $(R/\gamma)^2$ (streng $(R^2+1)/\gamma^2$, da der Bias mitlernt) wird nie überschritten (0 Verletzungen über 50 Seeds) –
-**aber sie ist in der Praxis extrem grob**: die reale Update-Zahl bleibt selbst bei winziger
-Marge weit darunter (unter 13 % Ausnutzung über 20 Seeds). Auf dem XOR-Muster konvergiert das
+die Novikoff-Schranke $(R/\gamma)^2$ (streng $(R^2+1)/\gamma^2$, da der Bias mitlernt) wurde in 50 Seeds nie überschritten –
+**und wird meist nur zu einem kleinen Teil ausgeschöpft**: bei `gap=4,0` und $n=40$ höchstens zu 12,9 % (20 Seeds), bei `gap=2,02`
+zu 0,012 % (15 Seeds). Bei großem Abstand und wenigen Punkten ist die Richtgröße klein und wird stärker ausgeschöpft (`gap=7,97`, $n=10$, Seed 3: 43 %). Auf dem XOR-Muster konvergiert das
 Perceptron dagegen **nie** – die Fehlerzahl bleibt über 2000 Epochen durchgehend positiv, die
 Gewichte oszillieren statt sich zu stabilisieren.
 
@@ -41,7 +40,7 @@ hört die einfachste Variante – eine einzelne Gerade – auf zu reichen?
 
 | Hypothese | Ergebnis |
 |---|---|
-| Perceptron konvergiert auf trennbaren Daten in endlich vielen Updates, und die Novikoff-Schranke $(R/\gamma)^2$ hält immer | ✅ 0 Verletzungen über 50 Seeds (`test_claim_no_violations_of_novikoff_bound_across_50_seeds`) |
+| Perceptron konvergiert auf trennbaren Daten in endlich vielen Updates, und die Novikoff-Schranke $(R/\gamma)^2$ hält immer | ✅ 0 Verletzungen über 50 Seeds; streng bewiesen ist nur $(R^2+1)/\gamma^2$ (`test_claim_no_violations_of_novikoff_bound_across_50_seeds`) |
 | Perceptron konvergiert auf dem XOR-Muster **nicht** innerhalb von 2000 Epochen | ✅ (`test_claim_preset_xor_never_converges_within_2000_epochs`) |
 | Die eigene Update-Regel stimmt mit einer unabhängigen Referenzimplementierung überein | ✅ 100 % Übereinstimmung mit `sklearn.linear_model.Perceptron` über 5 Seeds |
 | ⚠️ Plan-Korrektur: unbeschränktes Gauß-Rauschen im Szenario-Generator garantiert Trennbarkeit **nicht** | ⚠️ In der ersten Vormessung zerstörte ein Ausreißer bei einem Seed die Trennbarkeit selbst (kein Bug in der Lernregel). Fix: beschränktes Rauschen (Scheibe mit festem Radius) + Regel `gap > 2·spread` → Trennbarkeit ist seither konstruktiv garantiert, mit exakt bekannter Marge $\gamma = \text{gap}/2 - \text{spread}$ (kein SVM/LP-Fit nötig). |
@@ -71,8 +70,8 @@ Schranke bei 12,9 %.
 | XOR-Muster | xor | Nein | 2000 (Max. erreicht) | – | – | – |
 
 Bemerkenswert: Auch bei winziger Marge (Preset "Knappe Marge") konvergiert das Perceptron in
-der Praxis **genauso schnell** wie bei großer Marge (2 Epochen) – die Schranke ist ein gültiges
-Worst-Case-Versprechen, kein typisches Verhalten.
+diesem Lauf **genauso schnell** wie bei großer Marge (2 Epochen) – die Schranke begrenzt den
+schlechtesten Fall und beschreibt nicht den typischen.
 
 **XOR (Seed 1, Preset "XOR-Muster"):** Fehlerzahl bleibt über alle 2000 Epochen $>0$ (minimal 18
 in den letzten 200 Epochen), die Gewichtsänderung je Epoche bleibt im Bereich 0,1–6,7 – keine
@@ -108,13 +107,12 @@ unabhängig von der Steigung, kein Divisions-Blowup mehr (Regressionstests in
 
 **Grenzen:** Nur zwei synthetische Vehikel (2D-Punkte), keine echten Datensätze. Die
 Novikoff-Schranke wird hier nur über die konstruktive Trennebene $w=(1,0)$ ausgewertet, nicht
-über die tatsächliche Maximalmargen-Trennebene (die wäre bei den meisten Seeds noch etwas
-großzügiger) – das ändert nichts an der Kernaussage (Schranke gilt immer, ist aber grob), macht
-den zitierten Zahlenwert aber zu einer gültigen, nicht unbedingt der bestmöglichen Schranke.
+über die Maximalmargen-Trennebene. Deren Marge ist mindestens so groß, die Richtgröße $(R/\gamma)^2$
+mit ihr also höchstens so groß; die gezeigten Werte sind nicht die kleinstmöglichen.
 
 ## Tests
 
-48 Tests, `python -m pytest tests/ -v`:
+49 Tests, `python -m pytest tests/ -v`:
 - `test_scenario.py` – Reproduzierbarkeit, konstruktive Trennbarkeitsgarantie über 50 Seeds, XOR-Struktur.
 - `test_perceptron.py` – Update-Regel, Bias, Randkonvention, Abgleich gegen `sklearn.linear_model.Perceptron`.
 - `test_evaluation.py` – Novikoff-Schranke, Oszillationsmetrik, Marge-Sweep.
@@ -139,7 +137,7 @@ den zitierten Zahlenwert aber zu einer gültigen, nicht unbedingt der bestmögli
 
 ## Bewusst nicht umgesetzt
 
-Kein Pocket-Algorithmus (bestmögliche Trennebene bei nicht-trennbaren Daten) – das würde die
+Kein Pocket-Algorithmus (Gallant, nach Freund und Schapire 1999: als Ergebnis die Gerade behalten, die am längsten ohne Korrektur überstanden hat) – das würde die
 klare "konvergiert/oszilliert"-Botschaft dieses Wurzelstücks verwässern und gehört eher zu
 einer möglichen Erweiterung. Keine echte SVM/LP-Maximalmargen-Berechnung (siehe Grenzen oben) –
 bewusst durch die konstruktive, exakte Marge ersetzt, um das Stück robust und ohne fragile
@@ -156,12 +154,14 @@ streamlit run app.py
 
 ## Literatur
 
+Gelesen: Freund, Y. und Schapire, R. E. (1999). [*Large Margin Classification Using the Perceptron
+Algorithm.*](https://cseweb.ucsd.edu/~yfreund/papers/LargeMarginsUsingPerceptron.pdf) Perceptron-Regel,
+Theorem 1 (Block, Novikoff), Pocket-Methode nach Gallant. Nach dieser Arbeit zitiert:
+
 - Rosenblatt, F. (1958). *The Perceptron: A Probabilistic Model for Information Storage and
   Organization in the Brain.* Psychological Review, 65(6), 386–408.
 - Novikoff, A. B. J. (1962). *On Convergence Proofs on Perceptrons.* Proceedings of the
   Symposium on Mathematical Theory of Automata, 12, 615–622.
-- Minsky, M. & Papert, S. (1969). *Perceptrons: An Introduction to Computational Geometry.*
-  MIT Press.
 
 ---
 

@@ -6,8 +6,8 @@ Erstes Stück (Wurzel) der "Neuronale Netze"-Reihe der "Konzepte"-Reihe:
 Perceptron -> MLP+Backpropagation -> {CNN, RNN -> LSTM -> Attention/Transformer}.
 Diese App zeigt die klassische Perceptron-Lernregel (Rosenblatt 1958): auf
 linear trennbaren Daten konvergiert sie beweisbar in endlich vielen Schritten
-(Novikoff 1962), auf dem XOR-Muster scheitert sie ebenso beweisbar (Minsky &
-Papert 1969) - beides hier selbst nachgerechnet statt nur zitiert.
+(Satz von Block und Novikoff, zitiert nach Freund und Schapire 1999), auf dem
+XOR-Muster trennt keine Gerade die Klassen - beides hier selbst nachgerechnet.
 
 Lauffähig mit: streamlit run app.py
 """
@@ -161,10 +161,10 @@ if mode == C.MODE_TRENNBAR:
     c1.metric("Marge γ (exakt)", f"{out['gamma']:.3f}")
     c2.metric("R = max‖x‖", f"{out['R']:.2f}")
     c3.metric("Novikoff-Schranke (R/γ)²", f"{_german(out['novikoff_bound'])}")
+    strict_bound = (out["R"] ** 2 + 1) / out["gamma"] ** 2
     st.caption(
-        f"Reale Updates ({result.updates}) liegen deutlich unter der Schranke "
-        f"({_german(out['novikoff_bound'])}) — die Schranke ist ein gültiges, aber "
-        "sehr grobes Worst-Case-Versprechen, kein präziser Vorhersagewert."
+        f"Reale Updates: {result.updates}. Richtgröße (R/γ)²: {_german(out['novikoff_bound'], 1)}; mit mitlernendem Bias ist erst (R²+1)/γ² = {_german(strict_bound, 1)} "
+        "eine sichere Obergrenze. Sie begrenzt den schlechtesten Fall und sagt die Zahl der Updates nicht voraus."
     )
 else:
     osc = ev.oscillation_metric(result)
@@ -205,7 +205,7 @@ with st.expander("📐 Mathematische Formulierung"):
 | $w^*$, $b^*$ | eine trennende Gerade, deren Existenz die Schranke voraussetzt |
 | $\gamma$ | Marge der Daten: kleinster Abstand eines Punktes zur trennenden Geraden |
 | $R$ | größte Entfernung eines Punktes vom Ursprung, $R=\max_i \lVert x_i\rVert$ |
-| $(R/\gamma)^2$ | Novikoff-Schranke: Obergrenze für die Zahl der Korrekturen bis zur Konvergenz |
+| $(R/\gamma)^2$ | Richtgröße aus der Novikoff-Schranke; mit mitlernendem Bias wie hier ist erst $(R^2+1)/\gamma^2$ eine sichere Obergrenze für die Zahl der Korrekturen |
 
 [Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/perceptron-erklaert.html#fachleute)
         """
@@ -221,8 +221,8 @@ $\gamma = \min_i y_i(w^\* \cdot x_i + b^\*)/\|w^\*\|$ und ist $R = \max_i \|x_i\
 dann macht die Perceptron-Regel höchstens $(R/\gamma)^2$ Fehler (Updates) bis zur
 Konvergenz - streng gilt das für Trennebenen durch den Ursprung bzw. ohne Bias-Update;
 lernt der Bias wie hier mit, ist er eine Zusatzkoordinate mit Wert 1, und die strenge
-Schranke lautet $(R^2+1)/\gamma^2$. Die Demo zeigt $(R/\gamma)^2$ als Richtgröße (der
-Unterschied ist hier gering). Hier wird die Trennebene $w=(1,0), b=0$ konstruktiv verwendet
+Schranke lautet $(R^2+1)/\gamma^2$. Die Demo zeigt $(R/\gamma)^2$ als Richtgröße (die
+strenge Schranke ist um den Faktor $1+1/R^2$ größer). Hier wird die Trennebene $w=(1,0), b=0$ konstruktiv verwendet
 (gap > 2·spread garantiert Trennbarkeit), ihre exakte Marge ist
 $\gamma = \text{gap}/2 - \text{spread}$ — kein SVM/LP-Fit nötig.
 """
@@ -231,14 +231,13 @@ $\gamma = \text{gap}/2 - \text{spread}$ — kein SVM/LP-Fit nötig.
     st.plotly_chart(viz.build_margin_sweep_figure(sweep), key="margin_sweep_chart",
                     use_container_width=True)
     st.caption(
-        "Je kleiner die Marge γ, desto größer die Schranke (R/γ)² — in der Praxis "
-        "bleibt die reale Update-Zahl aber weit darunter (siehe Tabelle im README)."
+        "Je kleiner die Marge γ, desto größer die Richtgröße (R/γ)². In diesem Sweep "
+        f"({sweep[0]['n_seeds']} Seeds je Stufe) sind es höchstens {max(r['max_updates'] for r in sweep)} Updates (siehe Tabelle im README)."
     )
     st.markdown(
-        "**Literatur:** Rosenblatt, F. (1958). *The Perceptron.* Psychological Review, "
-        "65(6), 386–408. — Novikoff, A. B. J. (1962). *On Convergence Proofs on "
-        "Perceptrons.* Symposium on Mathematical Theory of Automata, 12, 615–622. — "
-        "Minsky, M. & Papert, S. (1969). *Perceptrons.* MIT Press."
+        "**Quelle (gelesen):** Freund, Y. und Schapire, R. E. (1999). "
+        "[*Large Margin Classification Using the Perceptron Algorithm*](https://cseweb.ucsd.edu/~yfreund/papers/LargeMarginsUsingPerceptron.pdf): "
+        "Perceptron-Regel und Theorem 1 (Block, Novikoff). Rosenblatt (1958) und Novikoff (1962) sind hier nach dieser Arbeit zitiert."
     )
     st.caption(
         "Implementiert in `pc_perceptron.py` (Lernregel), `pc_scenario.py` (Daten), "
